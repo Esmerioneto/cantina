@@ -1,0 +1,510 @@
+{{define "head"}}<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Cantina</title><link rel="stylesheet" href="/admin.css"></head>
+<body>
+<header class="top">
+  <strong>✝ Cantina · Admin</strong>
+  <nav>
+    <a href="http://127.0.0.1:8080/">🛒 Vendas</a>
+    <a href="/relatorios">Relatórios</a>
+    <a href="/pedidos">Pedidos</a>
+    <a href="/pendentes">Pendentes</a>
+    <a href="/produtos">Produtos</a>
+    <a href="/categorias">Categorias</a>
+    <a href="/usuarios">Usuários</a>
+    <a href="/backup">Backup</a>
+    <a href="/sobre">Sobre</a>
+  </nav>
+  <form method="post" action="/logout"><span class="muted">{{.User}}</span> <button class="btn">Sair</button></form>
+</header>
+<main>
+{{if .Ok}}<p class="msg ok" role="status">✔ {{.Ok}}</p>{{end}}
+{{if .Err}}<p class="msg err" role="alert">⚠ {{.Err}}</p>{{end}}
+{{end}}
+
+{{define "foot"}}</main></body></html>{{end}}
+
+{{define "login"}}<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Cantina {{if .Sales}}Vendas{{else}}Admin{{end}}</title><link rel="stylesheet" href="/admin.css"></head>
+<body class="center">
+{{if .Setup}}
+<form method="post" action="/primeiro-acesso" class="card login">
+  <h1>✝ Cantina · Primeiro acesso</h1>
+  <p class="muted">Crie o administrador. Guarde a senha: ela protege pedidos, estoque e relatórios.</p>
+  {{if .Error}}<p class="msg err" role="alert">⚠ {{.Error}}</p>{{end}}
+  <label>Usuário <input name="nome" required autofocus autocomplete="username" value="{{or .Name "admin"}}"></label>
+  <label>Senha (mín. 4 caracteres) <input name="senha" type="password" required minlength="4" autocomplete="new-password"></label>
+  <label>Repita a senha <input name="senha2" type="password" required minlength="4" autocomplete="new-password"></label>
+  <button class="btn primary">Criar administrador</button>
+</form>
+{{else}}
+<form method="post" action="/login" class="card login">
+  <h1>✝ Cantina · {{if .Sales}}Vendas{{else}}Admin{{end}}</h1>
+  {{if .Error}}<p class="msg err" role="alert">⚠ {{.Error}}</p>{{end}}
+  <label>Usuário <input name="nome" required autofocus autocomplete="username" value="{{.Name}}"></label>
+  <label>Senha <input name="senha" type="password" required autocomplete="current-password"></label>
+  <button class="btn primary">Entrar</button>
+  {{if .Sales}}<p><a href="http://127.0.0.1:8081/">⚙ Ir para o Admin</a></p>{{else}}<p><a href="http://127.0.0.1:8080/">← Voltar às vendas</a></p>{{end}}
+</form>
+{{end}}
+</body></html>{{end}}
+
+{{define "categorias"}}{{template "head" .}}
+<h1>Categorias</h1>
+<div class="rows">
+  <div class="row head"><span>Ícone</span><span>Nome</span><span>Ordem</span><span>Ativa</span><span></span></div>
+  {{range .Categories}}
+  <form method="post" action="/categorias" class="row"><input type="hidden" name="id" value="{{.ID}}">
+    <input name="icone" value="{{.Icon}}" aria-label="Ícone">
+    <input name="nome" value="{{.Name}}" required aria-label="Nome">
+    <input name="ordem" type="number" value="{{.Sort}}" aria-label="Ordem">
+    <input type="checkbox" name="ativo" {{if .Active}}checked{{end}} aria-label="Ativa">
+    <button class="btn">Salvar</button>
+  </form>
+  {{end}}
+  <form method="post" action="/categorias" class="row new">
+    <input name="icone" placeholder="🍔" aria-label="Ícone">
+    <input name="nome" required placeholder="Nova categoria" aria-label="Nome">
+    <input name="ordem" type="number" value="0" aria-label="Ordem">
+    <input type="checkbox" name="ativo" checked aria-label="Ativa">
+    <button class="btn primary">Adicionar</button>
+  </form>
+</div>
+<p class="muted">Ícone: um emoji (ex.: 🍔 🥤 🥟 🍰 ⭐). Categorias inativas somem da tela de vendas junto com seus produtos.</p>
+{{template "foot"}}{{end}}
+
+{{define "produtos"}}{{template "head" .}}
+<h1>Produtos <a class="btn primary" href="/produtos/novo">+ Novo produto</a></h1>
+<table>
+  <tr><th></th><th>Nome</th><th>Categoria</th><th class="r">Preço</th><th class="r">Estoque</th><th>Situação</th></tr>
+  {{range .Products}}
+  <tr class="{{if not .Active}}off{{end}}">
+    <td>{{if .Image}}<img class="thumb" src="/img/{{.Image}}" alt="" loading="lazy">{{end}}</td>
+    <td><a href="/produtos/{{.ID}}">{{.Name}}</a></td>
+    <td>{{.CategoryName}}</td>
+    <td class="r">{{brl .PriceCents}}</td>
+    <td class="r {{if le .Stock 0}}neg{{end}}">{{.Stock}}</td>
+    <td>{{if .Active}}Ativo{{else}}Inativo{{end}}</td>
+  </tr>
+  {{else}}<tr><td colspan="6" class="muted">Nenhum produto. Cadastre as categorias primeiro.</td></tr>{{end}}
+</table>
+{{if not .Products}}<form method="post" action="/produtos/demo"><p><button class="btn">Carregar produtos de teste</button></p></form>{{end}}
+{{template "foot"}}{{end}}
+
+{{define "produto"}}{{template "head" .}}
+{{$p := .P}}
+<p><a href="/produtos">← Produtos</a></p>
+<h1>{{if $p.ID}}{{$p.Name}}{{else}}Novo produto{{end}}</h1>
+<div class="cols">
+<form method="post" action="/produtos/{{if $p.ID}}{{$p.ID}}{{else}}novo{{end}}" enctype="multipart/form-data" class="card">
+  <label>Nome <input name="nome" value="{{$p.Name}}" required maxlength="80"></label>
+  <label>Descrição <textarea name="descricao" rows="2" maxlength="300">{{$p.Description}}</textarea></label>
+  <label>Categoria <select name="categoria" required>
+    <option value="">Selecione…</option>
+    {{range .Categories}}<option value="{{.ID}}" {{if eq .ID $p.CategoryID}}selected{{end}}>{{.Icon}} {{.Name}}{{if not .Active}} (inativa){{end}}</option>{{end}}
+  </select></label>
+  <label>Preço (R$) <input name="preco" value="{{if $p.ID}}{{price $p.PriceCents}}{{end}}" required inputmode="decimal" placeholder="0,00"></label>
+  {{if not $p.ID}}<label>Estoque inicial <input name="estoque" type="number" min="0" value="0" required></label>{{end}}
+  <label>Foto <input name="foto" type="file" accept="image/*"></label>
+  {{if $p.Image}}<p><img class="photo" src="/img/{{$p.Image}}" alt="Foto atual"><br>
+    <label class="inline"><input type="checkbox" name="remover_foto"> remover foto</label></p>{{end}}
+  <label class="inline"><input type="checkbox" name="ativo" {{if $p.Active}}checked{{end}}> Ativo (aparece nas vendas)</label>
+  <button class="btn primary">Salvar</button>
+</form>
+
+{{if $p.ID}}
+<div>
+<form method="post" action="/produtos/{{$p.ID}}/estoque" class="card">
+  <h2>Estoque atual: <span class="{{if le $p.Stock 0}}neg{{end}}">{{$p.Stock}}</span></h2>
+  <fieldset><legend>Movimentação</legend>
+    <label class="inline"><input type="radio" name="tipo" value="ENTRADA" required> Entrada (compra/reposição)</label>
+    <label class="inline"><input type="radio" name="tipo" value="AJUSTE"> Ajuste manual</label>
+  </fieldset>
+  <fieldset><legend>Sentido (ajuste)</legend>
+    <label class="inline"><input type="radio" name="sentido" value="entrada" checked> Somar</label>
+    <label class="inline"><input type="radio" name="sentido" value="saida"> Subtrair</label>
+  </fieldset>
+  <label>Quantidade <input name="quantidade" type="number" min="1" required></label>
+  <label>Motivo / observação <input name="motivo" maxlength="200" placeholder="obrigatório no ajuste"></label>
+  <button class="btn primary">Registrar</button>
+</form>
+<h2>Histórico de estoque</h2>
+<table>
+  <tr><th>Data</th><th>Tipo</th><th class="r">Qtd</th><th>Origem</th><th>Por</th><th>Obs.</th></tr>
+  {{range .Movements}}
+  <tr><td>{{date .CreatedAt}}</td><td>{{.Type}}</td><td class="r {{if lt .Quantity 0}}neg{{end}}">{{.Quantity}}</td>
+    <td>{{.Origin}}{{if .OrderID.Valid}} <a href="/pedidos/{{.OrderID.Int64}}">#{{.OrderID.Int64}}</a>{{end}}</td>
+    <td>{{.UserName}}</td><td>{{.Note}}</td></tr>
+  {{else}}<tr><td colspan="6" class="muted">Sem movimentações.</td></tr>{{end}}
+</table>
+</div>
+{{end}}
+</div>
+{{template "foot"}}{{end}}
+
+{{define "pedidos"}}{{template "head" .}}
+<h1>Pedidos</h1>
+<form class="filters">
+  <label>De <input type="date" name="de" value="{{.Q.Get "de"}}"></label>
+  <label>Até <input type="date" name="ate" value="{{.Q.Get "ate"}}"></label>
+  <label>Situação <select name="situacao">
+    <option value="">Todas</option>
+    <option value="PAGO" {{if eq (.Q.Get "situacao") "PAGO"}}selected{{end}}>Pago</option>
+    <option value="PENDENTE" {{if eq (.Q.Get "situacao") "PENDENTE"}}selected{{end}}>Pendente</option>
+  </select></label>
+  <label>Nome <input name="nome" value="{{.Q.Get "nome"}}"></label>
+  <button class="btn">Filtrar</button>
+</form>
+<table>
+  <tr><th>#</th><th>Data</th><th>Pagamento</th><th>Situação</th><th>Pessoa</th><th class="r">Original</th><th class="r">Líquido</th></tr>
+  {{range .Orders}}
+  <tr><td><a href="/pedidos/{{.ID}}">#{{.ID}}</a></td><td>{{date .CreatedAt}}</td><td><span class="tag {{.PaymentMethod}}">{{.PaymentMethod}}</span></td>
+    <td>{{if eq .NetCents 0}}<span class="tag CANCELADO">CANCELADO</span>{{else}}<span class="tag {{.Status}}">{{.Status}}</span>{{end}}</td><td>{{.CustomerName}}</td>
+    <td class="r">{{brl .TotalCents}}</td><td class="r">{{brl .NetCents}}</td></tr>
+  {{else}}<tr><td colspan="7" class="muted">Nenhum pedido encontrado.</td></tr>{{end}}
+</table>
+<p class="muted">Mostrando até 300 pedidos mais recentes.</p>
+{{template "foot"}}{{end}}
+
+{{define "pedido"}}{{template "head" .}}
+{{$o := .O}}
+<p><a href="/pedidos">← Pedidos</a></p>
+<h1>Pedido #{{$o.ID}} {{if eq $o.NetCents 0}}<span class="tag CANCELADO">CANCELADO</span>{{else}}<span class="tag {{$o.Status}}">{{$o.Status}}</span>{{end}}</h1>
+<p>{{date $o.CreatedAt}} · venda em <span class="tag {{$o.PaymentMethod}}">{{$o.PaymentMethod}}</span>
+  {{if $o.CustomerName}} · Pessoa: <strong>{{$o.CustomerName}}</strong>{{end}}{{if $o.SellerName}} · Vendido por: {{$o.SellerName}}{{end}}</p>
+<p>{{if ne $o.GrossCents $o.TotalCents}}Preço de tabela {{brl $o.GrossCents}} · Descontos <span class="neg">{{brl (sub $o.GrossCents $o.TotalCents)}}</span>{{if $o.DiscountCents}} (no total: {{brl $o.DiscountCents}}){{end}} · {{end}}Valor original <strong>{{brl $o.TotalCents}}</strong> · Cancelado <span class="neg">{{brl (sub $o.TotalCents $o.NetCents)}}</span> · Líquido <strong class="big">{{brl $o.NetCents}}</strong></p>
+
+<h2>Itens</h2>
+<table>
+  <tr><th>Produto</th><th class="r">Unitário</th><th class="r">Qtd</th><th class="r">Desc. item</th><th class="r">Cancelada</th><th class="r">Subtotal válido</th><th>Cancelar</th></tr>
+  {{range $o.Items}}
+  <tr><td>{{.ProductName}}</td><td class="r">{{brl .UnitPriceCents}}</td><td class="r">{{.Quantity}}</td><td class="r">{{if .DiscountCents}}{{brl .DiscountCents}}{{else}}—{{end}}</td><td class="r">{{.CancelledQty}}</td>
+    <td class="r">{{brl .ValidCents}}</td>
+    <td>{{if gt .Remaining 0}}
+      <details><summary class="btn danger">Cancelar…</summary>
+      <form method="post" action="/pedidos/{{$o.ID}}/cancelar" class="card">
+        <input type="hidden" name="item" value="{{.ID}}">
+        <label>Quantidade (máx. {{.Remaining}}) <input name="quantidade" type="number" min="1" max="{{.Remaining}}" value="{{.Remaining}}" required></label>
+        <label>Motivo <input name="motivo" required maxlength="200"></label>
+        <fieldset><legend>Devolver ao estoque?</legend>
+          <label class="inline"><input type="radio" name="devolver" value="sim" required> Sim, devolver</label>
+          <label class="inline"><input type="radio" name="devolver" value="nao"> Não devolver</label>
+        </fieldset>
+        <p class="muted">{{if eq $o.Status "PAGO"}}Pedido já pago: o valor vira crédito a devolver à pessoa.{{else}}Pedido pendente: o valor é abatido do saldo em aberto.{{end}}</p>
+        <button class="btn danger">Confirmar cancelamento</button>
+      </form></details>
+    {{else}}<span class="muted">—</span>{{end}}</td></tr>
+  {{end}}
+</table>
+
+{{if gt $o.NetCents 0}}
+<details><summary class="btn danger">Cancelar pedido inteiro…</summary>
+<form method="post" action="/pedidos/{{$o.ID}}/cancelar-tudo" class="card">
+  <p>Cancela todas as quantidades ainda válidas de todos os itens ({{brl $o.NetCents}}).</p>
+  <label>Motivo <input name="motivo" required maxlength="200"></label>
+  <fieldset><legend>Devolver ao estoque?</legend>
+    <label class="inline"><input type="radio" name="devolver" value="sim" required> Sim, devolver tudo</label>
+    <label class="inline"><input type="radio" name="devolver" value="nao"> Não devolver</label>
+  </fieldset>
+  <p class="muted">{{if eq $o.Status "PAGO"}}Pedido já pago: o valor vira crédito a devolver à pessoa.{{else}}Pedido pendente: a dívida é zerada.{{end}}</p>
+  <button class="btn danger">Confirmar cancelamento do pedido</button>
+</form></details>
+{{end}}
+
+{{if $o.Cancellations}}
+<h2>Cancelamentos</h2>
+<table>
+  <tr><th>Data</th><th>Produto</th><th class="r">Qtd</th><th class="r">Valor</th><th>Situação</th><th>Estoque</th><th>Motivo</th><th>Por</th></tr>
+  {{range $o.Cancellations}}<tr><td>{{date .CreatedAt}}</td><td>{{.ProductName}}</td><td class="r">{{.Quantity}}</td><td class="r">{{brl .AmountCents}}</td>
+    <td>{{if eq .OrderStatus "PAGO"}}Crédito a devolver{{else}}Abatido do pendente{{end}}</td>
+    <td>{{if .ReturnToStock}}Devolvido{{else}}Não devolvido{{end}}</td><td>{{.Reason}}</td><td>{{.UserName}}</td></tr>{{end}}
+</table>
+{{end}}
+
+<h2>Pagamento</h2>
+{{if and (not $o.Payment) (eq $o.NetCents 0)}}
+  <p class="muted">Pedido pendente totalmente cancelado: nada a receber.</p>
+{{else}}{{with $o.Payment}}
+  <p><span class="tag PAGO">PAGO</span> {{brl .AmountCents}} em <span class="tag {{.Method}}">{{.Method}}</span> · {{date .PaidAt}}{{if .UserName}} · baixa por {{.UserName}}{{end}}</p>
+{{else}}
+  <form method="post" action="/pedidos/{{$o.ID}}/baixa" class="card">
+    <p>Em aberto: <strong class="big warn">{{brl $o.NetCents}}</strong> ({{$o.CustomerName}})</p>
+    <fieldset><legend>Forma recebida</legend>
+      <label class="inline"><input type="radio" name="forma" value="DINHEIRO" required> Dinheiro</label>
+      <label class="inline"><input type="radio" name="forma" value="PIX"> PIX</label>
+    </fieldset>
+    <button class="btn success">Registrar recebimento</button>
+  </form>
+{{end}}{{end}}
+{{template "foot"}}{{end}}
+
+{{define "pendentes"}}{{template "head" .}}
+<h1>Pagamentos pendentes</h1>
+<form class="filters"><label>Pessoa <input name="nome" value="{{.Name}}" placeholder="buscar por nome"></label><button class="btn">Buscar</button></form>
+<table>
+  <tr><th>Pessoa</th><th class="r">Pedidos</th><th>Mais antigo</th><th class="r">Em aberto</th><th></th></tr>
+  {{range .People}}
+  <tr><td>{{.Name}}</td><td class="r">{{.Orders}}</td><td>{{date .Oldest}}</td><td class="r warn">{{brl .AmountCents}}</td>
+    <td><a class="btn" href="/pedidos?situacao=PENDENTE&nome={{q .Name}}">Ver pedidos</a></td></tr>
+  {{else}}<tr><td colspan="5" class="muted">Nenhuma pendência.</td></tr>{{end}}
+  <tr class="total"><td colspan="3">Total em aberto</td><td class="r">{{brl .Total}}</td><td></td></tr>
+</table>
+{{template "foot"}}{{end}}
+
+{{define "relatorios"}}{{template "head" .}}
+{{$r := .R}}
+<h1>Relatórios</h1>
+{{template "rel-tabs" "resumo"}}
+<form class="filters">
+  <label>De <input type="date" name="de" value="{{$r.From}}"></label>
+  <label>Até <input type="date" name="ate" value="{{$r.To}}"></label>
+  <button class="btn">Atualizar</button>
+</form>
+<div class="kpis">
+  <div class="card"><small>Pedidos no período</small><b>{{$r.Orders}}</b></div>
+  <div class="card"><small>Descontos concedidos</small><b class="neg">{{brl $r.DiscountCents}}</b></div>
+  <div class="card"><small>Valor vendido (com descontos)</small><b>{{brl $r.GrossCents}}</b></div>
+  <div class="card"><small>Cancelamentos</small><b class="neg">{{brl $r.CancelledCents}}</b></div>
+  <div class="card"><small>Valor líquido</small><b>{{brl $r.NetCents}}</b></div>
+  <div class="card"><small>Desses, ainda pendente</small><b class="warn">{{brl $r.PendingCents}}</b></div>
+</div>
+<h2>Recebido no período (pela data do pagamento)</h2>
+<div class="kpis">
+  <div class="card"><small>Dinheiro</small><b class="DINHEIRO-t">{{brl (index $r.ReceivedByMethod "DINHEIRO")}}</b></div>
+  <div class="card"><small>PIX</small><b class="PIX-t">{{brl (index $r.ReceivedByMethod "PIX")}}</b></div>
+  <div class="card"><small>Total recebido</small><b>{{brl $r.ReceivedTotal}}</b></div>
+  <div class="card"><small>Recebido posteriormente (baixas)</small><b>{{brl $r.ReceivedLater}}</b></div>
+  <div class="card"><small>Créditos a devolver (cancel. de pedidos pagos)</small><b class="neg">{{brl $r.CreditCents}}</b></div>
+  <div class="card"><small>Total em aberto hoje (todas as datas)</small><b class="warn">{{brl $r.AllPending}}</b></div>
+</div>
+
+<h2>Vendas por produto</h2>
+<table>
+  <tr><th>Produto</th><th class="r">Qtd vendida</th><th class="r">Qtd cancelada</th><th class="r">Preço de tabela</th><th class="r">Líquido</th></tr>
+  {{range $r.ByProduct}}<tr><td>{{.Name}}</td><td class="r">{{.Quantity}}</td><td class="r">{{.CancelledQty}}</td><td class="r">{{brl .GrossCents}}</td><td class="r">{{brl .NetCents}}</td></tr>
+  {{else}}<tr><td colspan="5" class="muted">Sem vendas no período.</td></tr>{{end}}
+</table>
+
+<h2>Cancelamentos no período</h2>
+<table>
+  <tr><th>Data</th><th>Pedido</th><th>Produto</th><th class="r">Qtd</th><th class="r">Valor</th><th>Situação do pedido</th><th>Estoque</th><th>Motivo</th><th>Por</th></tr>
+  {{range $r.Cancellations}}<tr><td>{{date .CreatedAt}}</td><td><a href="/pedidos/{{.OrderID}}">#{{.OrderID}}</a></td><td>{{.ProductName}}</td><td class="r">{{.Quantity}}</td>
+    <td class="r">{{brl .AmountCents}}</td><td>{{if eq .OrderStatus "PAGO"}}Pago → crédito{{else}}Pendente → abatido{{end}}</td>
+    <td>{{if .ReturnToStock}}Devolvido{{else}}Não devolvido{{end}}</td><td>{{.Reason}}</td><td>{{.UserName}}</td></tr>
+  {{else}}<tr><td colspan="9" class="muted">Nenhum cancelamento.</td></tr>{{end}}
+</table>
+
+<h2>Posição atual de estoque</h2>
+<table>
+  <tr><th>Produto</th><th>Categoria</th><th class="r">Estoque</th><th>Situação</th></tr>
+  {{range $r.Stock}}<tr class="{{if not .Active}}off{{end}}"><td><a href="/produtos/{{.ID}}">{{.Name}}</a></td><td>{{.CategoryName}}</td>
+    <td class="r {{if le .Stock 0}}neg{{end}}">{{.Stock}}</td><td>{{if .Active}}Ativo{{else}}Inativo{{end}}</td></tr>{{end}}
+</table>
+
+<h2>Movimentações de estoque no período</h2>
+<table>
+  <tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="r">Qtd</th><th>Origem</th><th>Por</th><th>Obs.</th></tr>
+  {{range $r.Movements}}<tr><td>{{date .CreatedAt}}</td><td>{{.ProductName}}</td><td>{{.Type}}</td><td class="r {{if lt .Quantity 0}}neg{{end}}">{{.Quantity}}</td>
+    <td>{{.Origin}}{{if .OrderID.Valid}} <a href="/pedidos/{{.OrderID.Int64}}">#{{.OrderID.Int64}}</a>{{end}}</td><td>{{.UserName}}</td><td>{{.Note}}</td></tr>
+  {{else}}<tr><td colspan="7" class="muted">Nenhuma movimentação.</td></tr>{{end}}
+</table>
+{{template "foot"}}{{end}}
+
+{{define "usuarios"}}{{template "head" .}}
+<h1>Usuários</h1>
+<table>
+  <tr><th>Nome</th><th>Nível de acesso</th><th>Criado em</th><th>Situação</th><th>Trocar senha</th><th></th></tr>
+  {{range .Users}}
+  <tr class="{{if not .Active}}off{{end}}">
+    <td><strong>{{.Name}}</strong>{{if eq .ID $.Me}} <span class="muted">(você)</span>{{end}}</td>
+    <td>{{if eq .ID $.Me}}{{template "nivel" .Role}}{{else}}
+      <form method="post" action="/usuarios/{{.ID}}/nivel" class="inline-form">
+        <select name="nivel" aria-label="Nível de acesso de {{.Name}}" onchange="this.form.requestSubmit()">
+          <option value="VENDAS" {{if eq .Role "VENDAS"}}selected{{end}}>Somente vendas</option>
+          <option value="ADMIN" {{if eq .Role "ADMIN"}}selected{{end}}>Administrador</option>
+        </select>
+        <noscript><button class="btn">Salvar</button></noscript>
+      </form>{{end}}</td>
+    <td>{{date .CreatedAt}}</td>
+    <td>{{if .Active}}<span class="tag PAGO">Ativo</span>{{else}}<span class="tag CANCELADO">Inativo</span>{{end}}</td>
+    <td>
+      <details><summary class="btn">Trocar senha…</summary>
+      <form method="post" action="/usuarios/{{.ID}}/senha" class="card">
+        <label>Nova senha <input name="senha" type="password" minlength="4" required autocomplete="new-password"></label>
+        <label>Repita a senha <input name="senha2" type="password" minlength="4" required autocomplete="new-password"></label>
+        <button class="btn primary">Salvar senha</button>
+      </form></details>
+    </td>
+    <td>{{if ne .ID $.Me}}
+      <form method="post" action="/usuarios/{{.ID}}/ativo">
+        {{if .Active}}<input type="hidden" name="ativo" value="0"><button class="btn danger">Desativar</button>
+        {{else}}<input type="hidden" name="ativo" value="1"><button class="btn success">Reativar</button>{{end}}
+      </form>{{end}}</td>
+  </tr>
+  {{end}}
+</table>
+
+<h2>Novo usuário</h2>
+<form method="post" action="/usuarios" class="card">
+  <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
+  <fieldset><legend>Nível de acesso</legend>
+    <label class="inline"><input type="radio" name="nivel" value="VENDAS" required checked> Somente vendas — entra só na tela de vendas</label>
+    <label class="inline"><input type="radio" name="nivel" value="ADMIN"> Administrador — entra nas vendas e no admin</label>
+  </fieldset>
+  <label>Senha <input name="senha" type="password" minlength="4" required autocomplete="new-password"></label>
+  <label>Repita a senha <input name="senha2" type="password" minlength="4" required autocomplete="new-password"></label>
+  <button class="btn primary">Criar usuário</button>
+</form>
+<p class="muted">A tela de vendas pede login de qualquer usuário ativo, e cada pedido registra quem vendeu. O admin aceita só Administradores.
+Desativar bloqueia a entrada na hora, mas mantém o nome no histórico. Ninguém pode desativar nem mudar o nível do próprio acesso.</p>
+{{template "foot"}}{{end}}
+
+{{define "nivel"}}{{if eq . "ADMIN"}}Administrador{{else}}Somente vendas{{end}}{{end}}
+
+{{define "rel-tabs"}}<nav class="tabs no-print">
+  <a href="/relatorios" {{if eq . "resumo"}}aria-current="page"{{end}}>Resumo</a>
+  <a href="/relatorios/vendas" {{if eq . "vendas"}}aria-current="page"{{end}}>Vendas por pedido</a>
+  <a href="/relatorios/depois" {{if eq . "depois"}}aria-current="page"{{end}}>Pedidos “Depois”</a>
+</nav>{{end}}
+
+{{define "rel-periodo"}}<form class="filters no-print">
+  <label>De <input type="date" name="de" value="{{.From}}"></label>
+  <label>Até <input type="date" name="ate" value="{{.To}}"></label>
+  {{if .WithName}}<label>Pessoa <input name="nome" value="{{.Name}}" placeholder="todas"></label>{{end}}
+  <button class="btn">Atualizar</button>
+  <a class="btn primary" href="{{.PDF}}" title="Gera o PDF do período mostrado (no tablet abre o compartilhamento: WhatsApp, e-mail…)">📤 Compartilhar PDF</a>
+  <button class="btn" type="button" onclick="print()" id="print-btn">🖨 Imprimir</button>
+  {{/* ponytail: o WebView do APK não imprime. Sem regex nem comentário JS: o escaper do html/template se perde e a página sai vazia */}}
+  <script>if (navigator.userAgent.indexOf('; wv)') >= 0) document.getElementById('print-btn').hidden = true;</script>
+</form>{{end}}
+
+{{define "rel-vendas"}}{{template "head" .}}
+<h1>Relatórios</h1>
+{{template "rel-tabs" "vendas"}}
+{{template "rel-periodo" (dict "From" .From "To" .To "PDF" .PDF)}}
+<h2 class="print-only">Vendas de {{day .From}} a {{day .To}}</h2>
+<div class="kpis">
+  <div class="card"><small>Pedidos</small><b>{{.T.Orders}}</b></div>
+  <div class="card"><small>Preço de tabela</small><b>{{brl .T.Gross}}</b></div>
+  <div class="card"><small>Descontos</small><b class="neg">−{{brl .T.Discount}}</b></div>
+  <div class="card"><small>Total vendido (tabela − descontos)</small><b>{{brl .T.Total}}</b></div>
+  <div class="card"><small>Cancelamentos</small><b class="neg">−{{brl .T.Cancelled}}</b></div>
+  <div class="card"><small>Líquido</small><b>{{brl .T.Net}}</b></div>
+</div>
+{{range .Days}}
+<h2>{{day .Date}}</h2>
+<table class="rel">
+  <tr><th>Pedido</th><th>Hora</th><th>Pagamento</th><th>Situação</th><th>Pessoa</th><th>Vendedor</th>
+    <th class="r">Tabela</th><th class="r">Desconto</th><th class="r">Vendido</th><th class="r">Cancelado</th><th class="r">Líquido</th></tr>
+  {{range .Rows}}
+  <tr><td><a href="/pedidos/{{.ID}}">#{{.ID}}</a></td><td>{{hour .CreatedAt}}</td><td><span class="tag {{.Method}}">{{.Method}}</span></td>
+    <td>{{if eq .NetCents 0}}<span class="tag CANCELADO">CANCELADO</span>{{else}}<span class="tag {{.Status}}">{{.Status}}</span>{{end}}</td>
+    <td>{{.Customer}}</td><td>{{.Seller}}</td>
+    <td class="r">{{brl .GrossCents}}</td><td class="r">{{if .Discount}}<span class="neg">−{{brl .Discount}}</span>{{else}}—{{end}}</td>
+    <td class="r">{{brl .TotalCents}}</td><td class="r">{{if .Cancelled}}<span class="neg">−{{brl .Cancelled}}</span>{{else}}—{{end}}</td><td class="r">{{brl .NetCents}}</td></tr>
+  {{end}}
+  <tr class="total"><td colspan="6">Total do dia · {{.Orders}} pedido(s)</td>
+    <td class="r">{{brl .Gross}}</td><td class="r neg">−{{brl .Discount}}</td><td class="r">{{brl .Total}}</td><td class="r neg">−{{brl .Cancelled}}</td><td class="r">{{brl .Net}}</td></tr>
+</table>
+{{else}}<p class="muted">Nenhum pedido no período.</p>{{end}}
+{{if gt (len .Days) 1}}
+<table class="rel"><tr class="total"><td>Total do período · {{.T.Orders}} pedido(s)</td>
+  <td class="r">Tabela {{brl .T.Gross}}</td><td class="r neg">Descontos −{{brl .T.Discount}}</td><td class="r">Vendido {{brl .T.Total}}</td>
+  <td class="r neg">Cancelado −{{brl .T.Cancelled}}</td><td class="r">Líquido {{brl .T.Net}}</td></tr></table>
+{{end}}
+<p class="muted">Vendido = preço de tabela − descontos (no item e no pedido). Líquido = vendido − cancelamentos.</p>
+{{template "foot"}}{{end}}
+
+{{define "rel-depois"}}{{template "head" .}}
+<h1>Relatórios</h1>
+{{template "rel-tabs" "depois"}}
+{{template "rel-periodo" (dict "From" .From "To" .To "Name" .Name "WithName" true "PDF" .PDF)}}
+<h2 class="print-only">Pedidos “Depois” de {{day .From}} a {{day .To}}{{if .Name}} · {{.Name}}{{end}}</h2>
+<div class="kpis">
+  <div class="card"><small>Pedidos “Depois”</small><b>{{.T.Orders}}</b></div>
+  <div class="card"><small>Total comprado</small><b>{{brl .T.Net}}</b></div>
+  <div class="card"><small>Já pago</small><b class="DINHEIRO-t">{{brl .T.Paid}}</b></div>
+  <div class="card"><small>Ainda pendente</small><b class="warn">{{brl .T.Pending}}</b></div>
+</div>
+{{range .Days}}
+<h2>{{day .Date}}</h2>
+<table class="rel">
+  <tr><th>Pedido</th><th>Hora</th><th>Pessoa</th><th>Vendedor</th><th class="r">Comprado</th><th>Situação</th><th>Pagamento</th><th class="r">Pago</th><th class="r">Pendente</th></tr>
+  {{range .Rows}}
+  <tr><td><a href="/pedidos/{{.ID}}">#{{.ID}}</a></td><td>{{hour .CreatedAt}}</td><td><strong>{{.Customer}}</strong></td><td>{{.Seller}}</td>
+    <td class="r">{{brl .NetCents}}{{if .Cancelled}} <small class="muted">(cancelado {{brl .Cancelled}})</small>{{end}}</td>
+    <td>{{if eq .NetCents 0}}<span class="tag CANCELADO">CANCELADO</span>{{else}}<span class="tag {{.Status}}">{{.Status}}</span>{{end}}</td>
+    <td>{{if .PaidAt}}{{date .PaidAt}}{{else}}—{{end}}</td>
+    <td class="r">{{if .PaidCents}}{{brl .PaidCents}}{{else}}—{{end}}</td>
+    <td class="r">{{if .Pending}}<span class="warn">{{brl .Pending}}</span>{{else}}—{{end}}</td></tr>
+  {{end}}
+  <tr class="total"><td colspan="4">Total do dia · {{.Orders}} pedido(s)</td><td class="r">{{brl .Net}}</td><td colspan="2"></td>
+    <td class="r">{{brl .Paid}}</td><td class="r warn">{{brl .Pending}}</td></tr>
+</table>
+{{else}}<p class="muted">Nenhum pedido “Depois” no período.</p>{{end}}
+{{if gt (len .Days) 1}}
+<table class="rel"><tr class="total"><td>Total do período · {{.T.Orders}} pedido(s)</td>
+  <td class="r">Comprado {{brl .T.Net}}</td><td class="r">Pago {{brl .T.Paid}}</td><td class="r warn">Pendente {{brl .T.Pending}}</td></tr></table>
+{{end}}
+<p class="muted">Pedidos “Depois” criados no período (pela data da compra). Comprado = valor do pedido já com descontos e sem os itens cancelados.</p>
+{{template "foot"}}{{end}}
+
+{{define "backup"}}{{template "head" .}}
+<h1>Backup</h1>
+<section class="card">
+  <h2>Fazer backup</h2>
+  <p>Gera um arquivo <code>.zip</code> com todos os dados (produtos, estoque, pedidos, usuários e fotos).
+  No tablet ele vai para a pasta <strong>Download</strong>. Depois copie o arquivo para fora do tablet (Drive, WhatsApp, computador).</p>
+  <a class="btn primary" href="/backup.zip">⬇ Baixar backup</a>
+</section>
+
+<section class="card">
+  <h2>Restaurar backup</h2>
+  {{if .CanRestore}}
+  <p>⚠ <strong>Substitui todos os dados atuais</strong> pelos do backup escolhido. Pedidos feitos depois desse backup deixam de aparecer.
+  O sistema reinicia sozinho, e você entra de novo com um usuário que exista no backup.</p>
+  <p class="muted">Por segurança, os dados atuais não são apagados: ficam guardados no tablet numa pasta “antes-da-restauracao”.</p>
+  <form method="post" action="/backup/restaurar" enctype="multipart/form-data">
+    <label>Arquivo de backup <input type="file" name="arquivo" accept="application/zip,.zip" required></label>
+    <label class="inline"><input type="checkbox" name="confirmo" value="1" required> Entendo que os dados atuais serão substituídos pelos do backup.</label>
+    <button class="btn danger">Restaurar backup</button>
+  </form>
+  {{else}}
+  <p>No computador, pare o sistema e use: <code>cantina restaurar ARQUIVO.zip</code>.</p>
+  {{end}}
+</section>
+{{template "foot"}}{{end}}
+
+{{define "restaurando"}}<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="8;url=/login"><title>Restaurando · Cantina</title><link rel="stylesheet" href="/admin.css"></head>
+<body><main><section class="card">
+  <h1>Restaurando o backup…</h1>
+  <p>O arquivo foi conferido. O sistema está reiniciando para aplicar os dados do backup.</p>
+  <p>Em alguns segundos a tela de login aparece. Entre com um usuário que exista no backup.</p>
+</section></main></body></html>{{end}}
+
+{{define "sobre"}}{{template "head" .}}
+<h1>Sobre</h1>
+<section class="card sobre">
+  <img src="/autor.svg" alt="Logo EGSN" width="160">
+  <div>
+    <p class="muted">Sistema Cantina — vendas e administração</p>
+    <h2>Autor</h2>
+    <p class="big"><strong>ESMERIO GOMES DA SILVA NETO</strong></p>
+    <p class="muted">Desenvolvimento e manutenção do sistema.</p>
+    <p>📞 Telefone / WhatsApp: <a href="https://wa.me/5521986530487">(21) 98653-0487</a></p>
+    <p>✉ E-mail: <a href="mailto:esmerioneto@gmail.com">esmerioneto@gmail.com</a></p>
+    <div class="card doacao">
+      <p>Este software é para abençoar as igrejas que queiram controlar o fluxo de vendas da cantina.
+      É um software livre e não é cobrado nenhum valor por ele.</p>
+      <p>Se você quiser fazer uma doação ao desenvolvedor, fique à vontade. A chave PIX é: <strong>(21) 98653-0487</strong>.<br>
+      Na descrição, escreva: <em>“Doação pelo software da cantina”</em>.</p>
+    </div>
+    <p class="muted">Versão {{.Version}}</p>
+  </div>
+</section>
+{{template "foot" .}}{{end}}

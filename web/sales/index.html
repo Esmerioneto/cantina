@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Cantina · Vendas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">✝</span>
+      <div><strong>Cantina da Igreja</strong><small>Servindo com amor</small></div>
+    </div>
+    <div class="clock"><span id="date"></span><span id="time"></span></div>
+    <span id="status" class="status" role="status">Carregando…</span>
+    <form method="post" action="/logout" class="user-box">
+      <span id="user-name" class="user-name"></span>
+      <button class="menu-btn" aria-label="Sair (trocar de usuário)">Sair</button>
+    </form>
+    <a id="admin-link" class="menu-btn" href="http://127.0.0.1:8081/" hidden>⚙ Admin</a>
+  </header>
+
+  <nav class="sidebar" aria-label="Categorias">
+    <ul id="categories"></ul>
+    <p class="blessing">Deus abençoe<br>sua compra!</p>
+  </nav>
+
+  <section class="catalog" aria-label="Produtos">
+    <div class="search">
+      <span aria-hidden="true">🔍</span>
+      <input id="search" type="search" placeholder="Pesquisar produto…" aria-label="Pesquisar produto" autocomplete="off">
+      <button id="search-clear" class="icon-btn" aria-label="Limpar pesquisa" hidden>✕</button>
+    </div>
+    <div id="grid" class="grid" aria-live="polite"></div>
+  </section>
+
+  <aside id="cart" class="cart" aria-label="Pedido atual">
+    <div class="cart-box">
+      <div class="cart-head">
+        <span aria-hidden="true">🛒</span><h2>Seu Pedido</h2>
+        <span id="cart-count" class="badge" aria-label="unidades">0</span>
+        <button id="cart-close" class="icon-btn close-drawer" aria-label="Fechar pedido">✕</button>
+      </div>
+      <ul id="cart-items" class="cart-items"></ul>
+      <div id="cart-disc" class="cart-disc" hidden></div>
+      <div class="cart-total">
+        <button id="order-disc" class="disc-btn" type="button" aria-label="Desconto no pedido" title="Desconto no pedido">🏷</button>
+        <span>Total:</span><strong id="cart-total">R$ 0,00</strong>
+      </div>
+    </div>
+    <p class="pay-label">Forma de Pagamento:</p>
+    <div class="pay" role="radiogroup" aria-label="Forma de pagamento" data-pay-group></div>
+    <div class="actions">
+      <button id="clear" class="btn ghost">🗑 Cancelar Pedido</button>
+      <button id="finish" class="btn finish">✔ Finalizar Venda</button>
+    </div>
+  </aside>
+
+  <button id="cart-fab" class="cart-fab" aria-label="Abrir pedido">🛒 <span id="fab-count">0</span> · <strong id="fab-total">R$ 0,00</strong></button>
+  <div id="toast" class="toast" role="alert" hidden></div>
+</div>
+
+<dialog id="checkout" aria-labelledby="checkout-title">
+  <form method="dialog" class="dlg">
+    <h2 id="checkout-title">Revisar pedido</h2>
+    <table class="review">
+      <thead><tr><th>Produto</th><th>Qtd</th><th>Unit.</th><th>Subtotal</th></tr></thead>
+      <tbody id="review-items"></tbody>
+      <tfoot id="review-foot"></tfoot>
+    </table>
+    <p class="pay-label">Forma de pagamento:</p>
+    <div class="pay" role="radiogroup" aria-label="Forma de pagamento" data-pay-group></div>
+    <div id="later-box" class="later" hidden>
+      <label for="customer">Nome da pessoa <span aria-hidden="true">*</span></label>
+      <input id="customer" maxlength="100" autocomplete="off" enterkeyhint="done">
+      <p>⏳ O pedido ficará <strong>PENDENTE</strong> para pagamento posterior. Valor a registrar: <strong id="later-total"></strong></p>
+    </div>
+    <p id="checkout-error" class="error" role="alert" hidden></p>
+    <div class="dlg-actions">
+      <button value="back" class="btn ghost" id="back">← Voltar</button>
+      <button type="button" id="confirm" class="btn finish" disabled>Confirmar venda</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="done" aria-labelledby="done-title">
+  <form method="dialog" class="dlg center">
+    <div id="done-icon" class="done-icon" aria-hidden="true">✔</div>
+    <h2 id="done-title"></h2>
+    <p id="done-text"></p>
+    <button class="btn finish" autofocus>Nova venda</button>
+  </form>
+</dialog>
+
+<dialog id="discount" aria-labelledby="discount-title">
+  <form method="dialog" class="dlg">
+    <h2 id="discount-title">Desconto</h2>
+    <p id="discount-base" class="muted"></p>
+    <div class="disc-mode" role="radiogroup" aria-label="Tipo de desconto">
+      <button type="button" role="radio" class="btn" data-mode="cents">R$ valor</button>
+      <button type="button" role="radio" class="btn" data-mode="pct">% percentual</button>
+    </div>
+    <input id="discount-value" class="disc-input" inputmode="decimal" autocomplete="off" aria-label="Valor do desconto" enterkeyhint="done">
+    <p id="discount-error" class="error" role="alert" hidden></p>
+    <div class="dlg-actions three">
+      <button value="remove" class="btn ghost" id="discount-remove">Remover</button>
+      <button value="cancel" class="btn ghost">Voltar</button>
+      <button type="button" id="discount-apply" class="btn finish">Aplicar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cash" aria-labelledby="cash-title">
+  <form method="dialog" class="dlg">
+    <h2 id="cash-title">💵 Pagamento em dinheiro</h2>
+    <p class="cash-total">Total do pedido: <strong id="cash-total"></strong></p>
+    <label for="cash-value">Valor recebido</label>
+    <input id="cash-value" class="disc-input" inputmode="decimal" autocomplete="off" placeholder="0,00" enterkeyhint="done">
+    <div id="cash-quick" class="cash-quick"></div>
+    <p id="cash-change" class="cash-change" role="status" aria-live="polite"></p>
+    <div class="dlg-actions">
+      <button value="back" class="btn ghost">← Voltar</button>
+      <button type="button" id="cash-ok" class="btn finish" disabled>Confirmar venda</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-clear"aria-labelledby="clear-title">
+  <form method="dialog" class="dlg center">
+    <h2 id="clear-title">Cancelar o pedido atual?</h2>
+    <p>Todos os itens serão removidos do carrinho.</p>
+    <div class="dlg-actions">
+      <button value="no" class="btn ghost">Manter itens</button>
+      <button value="yes" class="btn danger">Sim, limpar</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
