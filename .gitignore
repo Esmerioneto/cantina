@@ -3,6 +3,6 @@
 .playwright-mcp/
 /cantina-android
 /android/build/
-/android/Cantina.apk
+/android/Cantina.apk*
 /android/cantina.jks
 /android/cantina.jks.senha

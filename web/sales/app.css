@@ -226,3 +226,4 @@ dialog::backdrop { background: #000b; }
 .cash-change.ok strong { color: var(--green); }
 .cash-change.short strong { color: var(--red); }
 #done-text .change { font-size: 1.4rem; color: var(--green); }
+#cash-title:focus { outline: none; }

@@ -335,8 +335,8 @@ function openCash() {
     h('button', { type: 'button', class: 'btn', onclick: () => setValue(total) }, 'Valor exato'),
     ...NOTES.filter((n) => n > total).slice(0, 5).map((n) => h('button', { type: 'button', class: 'btn', onclick: () => setValue(n) }, brl(n))));
   updateCash();
+  // ponytail: sem foco no campo — no tablet o teclado cobriria o troco e o Confirmar; as cédulas resolvem quase tudo
   $('cash').showModal();
-  $('cash-value').focus();
 }
 
 function updateCash() {
