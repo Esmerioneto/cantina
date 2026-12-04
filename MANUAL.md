@@ -10,6 +10,14 @@ O sistema tem duas áreas:
 | **Vendas** | quem atende no balcão | monta o pedido, aplica desconto, recebe (Dinheiro, PIX) ou deixa para pagar depois |
 | **Admin** | responsáveis pela cantina | produtos, estoque, pedidos, pendências, relatórios, usuários e backup |
 
+**O que o sistema não faz**
+
+- **O PIX não tem integração com banco nem com nenhuma instituição financeira.** O sistema não gera cobrança
+  nem confirma o recebimento sozinho. Quem está no balcão confere se o PIX chegou (no celular ou no extrato)
+  e só então confirma a venda. Os dados de pagamento ficam no sistema apenas para conferência e relatórios.
+- **Não há ligação com impressora**, nem fiscal nem não fiscal. O sistema não emite cupom nem nota fiscal.
+  Os relatórios saem em PDF (seção 8.4).
+
 ---
 
 ## Sumário
@@ -202,8 +210,9 @@ Regras automáticas:
 #### 💵 Dinheiro: cálculo do troco
 
 1. Toque em **Confirmar venda**. Abre **Pagamento em dinheiro**.
-2. Informe o **Valor recebido**: digite o valor ou use os atalhos **Valor exato**, **R$ 5**, **R$ 10**,
-   **R$ 20**, **R$ 50**, **R$ 100**, **R$ 200** (aparecem só as cédulas maiores que o total).
+2. Informe o **Valor recebido**: use os atalhos **Valor exato**, **R$ 5**, **R$ 10**,
+   **R$ 20**, **R$ 50**, **R$ 100**, **R$ 200** (aparecem só as cédulas maiores que o total) ou toque no campo
+   para digitar o valor. A janela abre sem o teclado, para ele não cobrir o troco e o botão de confirmar.
 3. O **Troco** aparece em verde. Se o valor não cobrir o total, aparece **“Faltam R$ X”** em vermelho e
    não é possível confirmar.
 4. Toque em **Confirmar venda**. A tela final mostra **Recebido** e **Troco**.
@@ -212,7 +221,8 @@ Regras automáticas:
 
 #### ◆ PIX
 
-Confira o recebimento do PIX e toque em **Confirmar venda**.
+Confira no celular ou no extrato se o PIX chegou e só então toque em **Confirmar venda**.
+O sistema **não** consulta o banco: a confirmação é feita por quem está no balcão.
 
 #### 🕒 Depois (fiado / pagamento posterior)
 
@@ -434,4 +444,15 @@ adb install -r android/Cantina.apk   # instala/atualiza via cabo USB (depuraçã
 
 ---
 
-*Sistema Cantina, desenvolvido por Esmerio Gomes da Silva Neto. Contato em **Admin → Sobre**.*
+### 12.5 Licença, créditos e novas funcionalidades
+
+- O Sistema Cantina é **software livre e gratuito**, sob a licença **Apache 2.0** (arquivo `LICENSE`).
+  Código-fonte: https://github.com/Esmerioneto/cantina
+- Para pedir uma funcionalidade nova, entre em contato com o autor (**Admin → Sobre**).
+- Também é permitido implementar mudanças no código-fonte. Nesse caso, **os devidos créditos devem ser
+  atribuídos ao autor**: cópias e versões modificadas precisam manter o aviso do arquivo `NOTICE`.
+- Doações são opcionais: chave PIX **(21) 98653-0487**, com a descrição “Doação pelo software da cantina”.
+
+---
+
+*Sistema Cantina, Copyright 2026 Esmerio Gomes da Silva Neto. Contato em **Admin → Sobre**.*
