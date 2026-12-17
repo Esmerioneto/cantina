@@ -1,6 +1,6 @@
 # Cantina — sistema de vendas
 
-Sistema Cantina, Copyright 2026 Esmerio Gomes da Silva Neto. Licença Apache 2.0 (`LICENSE`); cópias e versões modificadas devem manter o aviso de `NOTICE` e os créditos ao autor.
+Sistema Cantina, Copyright 2026 Esmerio Gomes da Silva Neto. Licença Apache 2.0 (`LICENSE`); cópias e versões modificadas devem manter o aviso de `NOTICE` e os créditos ao autor. Uso sem garantia e sem responsabilidade do autor por danos: veja [TERMO-DE-RESPONSABILIDADE.md](TERMO-DE-RESPONSABILIDADE.md).
 
 Um único executável Go + SQLite (puro Go, sem CGO), totalmente offline.
 Requisitos em `planejamento/`. **Manual de uso e instalação no tablet: [MANUAL.md](MANUAL.md).**

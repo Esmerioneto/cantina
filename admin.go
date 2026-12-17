@@ -101,7 +101,7 @@ func adminHandler(st *Store, dataDir, dbPath string) http.Handler {
 	auth("GET /backup.zip", a.backup)
 	auth("POST /backup/restaurar", a.restore)
 	auth("GET /sobre", func(w http.ResponseWriter, r *http.Request, s session) {
-		a.page(w, r, s, "sobre", map[string]any{"Version": version})
+		a.page(w, r, s, "sobre", map[string]any{"Version": version, "Termo": termo})
 	})
 	return mux
 }

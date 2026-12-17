@@ -78,6 +78,9 @@ func TestAccessLevels(t *testing.T) {
 		if !strings.Contains(string(b), "</html>") {
 			t.Fatalf("%s renderizou incompleto (%d bytes)", p, len(b))
 		}
+		if p == "/sobre" && !strings.Contains(string(b), "Exclusão de responsabilidade") {
+			t.Fatal("/sobre sem o termo de responsabilidade")
+		}
 	}
 	if login(boss, sales.URL, "admin") != 303 {
 		t.Fatal("ADMIN deveria entrar nas vendas")

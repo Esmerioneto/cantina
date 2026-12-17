@@ -67,6 +67,8 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
 .login .btn { width: 100%; }
 @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } main { padding: 12px; } table { font-size: .9rem; } }
 .tag.CANCELADO { color: var(--red); }
+.termo { margin-top: 16px; }
+.termo pre { white-space: pre-wrap; font: inherit; line-height: 1.5; margin-top: 12px; }
 .sobre { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
 .inline-form { display: inline; }
 

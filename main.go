@@ -14,11 +14,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
 //go:embed web
 var webFS embed.FS
+
+// termo é exibido em Admin → Sobre; ponytail: só tira a marcação Markdown, sem renderizar.
+//
+//go:embed TERMO-DE-RESPONSABILIDADE.md
+var termoMD string
+
+var termo = strings.NewReplacer("**", "", "`", "", "### ", "", "## ", "", "# ", "").Replace(termoMD)
 
 // version é sobrescrita no build: -ldflags "-X main.version=1.0.AAAAMMDD" (android/build.sh faz isso).
 var version = "1.0-dev"

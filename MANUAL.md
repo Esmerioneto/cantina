@@ -451,6 +451,9 @@ adb install -r android/Cantina.apk   # instala/atualiza via cabo USB (depuraçã
 - Para pedir uma funcionalidade nova, entre em contato com o autor (**Admin → Sobre**).
 - Também é permitido implementar mudanças no código-fonte. Nesse caso, **os devidos créditos devem ser
   atribuídos ao autor**: cópias e versões modificadas precisam manter o aviso do arquivo `NOTICE`.
+- O sistema é fornecido **sem garantia**: o autor não se responsabiliza por bugs, erros de cálculo, perda de dados
+  ou qualquer prejuízo financeiro. Confira o caixa, confirme cada PIX e faça backup diário. Texto completo em
+  `TERMO-DE-RESPONSABILIDADE.md`.
 - Doações são opcionais: chave PIX **(21) 98653-0487**, com a descrição “Doação pelo software da cantina”.
 
 ---
